@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地方自治クイズ</title>
+<meta name="claude:search" content="地方自治に関する一問一答を、文字入力で答えるゲーム形式のクイズ。出題数を選び、1問ごとに正誤と解説が表示され、最後に得点とメッセージが出る。カラフルでポップな見た目の学習用クイズ（一問一答・暗記ゲーム）。">
+<style>
+:root{--ink:#2b2350;--bg1:#ffe66d;--bg2:#ff9ff3;--bg3:#7bdff2;--card:#fff;--ok:#12b886;--ng:#ff5d73;--pri:#6c5ce7;--sub:#ff9f43}
+@media (prefers-color-scheme:dark){:root{--ink:#f4f0ff;--card:#2a2350;--bg1:#4b3f9e;--bg2:#8a3fa8;--bg3:#2a6fa8}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2) 50%,var(--bg3));background-attachment:fixed;display:flex;justify-content:center;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{width:100%;max-width:640px;margin:auto}
+.card{background:var(--card);border-radius:28px;padding:28px 24px;box-shadow:0 10px 0 rgba(0,0,0,.12),0 20px 40px rgba(0,0,0,.15);border:4px solid var(--pri)}
+h1{margin:0 0 6px;font-size:2.1rem;text-align:center;letter-spacing:.05em}
+h1 span:nth-child(5n+1){color:#ff5d73}h1 span:nth-child(5n+2){color:#ff9f43}h1 span:nth-child(5n+3){color:#12b886}h1 span:nth-child(5n+4){color:#339af0}h1 span:nth-child(5n+5){color:#9c5cf0}
+.lead{text-align:center;margin:0 0 20px;font-weight:700}
+.emoji{text-align:center;font-size:3rem;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(4deg)}}
+.choices{display:grid;gap:12px;margin-top:10px}
+button{font:inherit;cursor:pointer;border:none;border-radius:18px;padding:14px 18px;font-weight:800;font-size:1.1rem;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .1s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+button:disabled{opacity:.5;cursor:default}
+.c1{background:#ff5d73}.c2{background:#ff9f43}.c3{background:#12b886}.c4{background:#339af0}.c5{background:#9c5cf0}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:10px;gap:8px}
+.pill{background:var(--sub);color:#fff;border-radius:99px;padding:4px 14px}
+.bar{height:14px;background:rgba(128,128,128,.25);border-radius:99px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5d73,#ff9f43,#ffd43b,#12b886,#339af0);transition:width .4s}
+.q{font-size:1.25rem;font-weight:800;line-height:1.8;background:rgba(108,92,231,.1);border-radius:18px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:1.2rem;padding:12px 14px;border-radius:16px;border:3px solid var(--pri);background:var(--card);color:var(--ink)}
+input[type=text]:focus{outline:4px solid rgba(108,92,231,.3)}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tf button{font-size:2rem}
+.fb{margin-top:16px;border-radius:18px;padding:14px 16px;font-weight:700;line-height:1.7;animation:pop .3s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.fb.ok{background:rgba(18,184,134,.18);border:3px solid var(--ok)}
+.fb.ng{background:rgba(255,93,115,.18);border:3px solid var(--ng)}
+.fb .big{font-size:1.5rem;display:block}
+.fb .exp{font-weight:500;display:block;margin-top:4px}
+.next{margin-top:14px;width:100%}
+.score{font-size:3.2rem;text-align:center;font-weight:900;color:var(--pri);margin:4px 0}
+.msg{text-align:center;font-size:1.2rem;font-weight:800;line-height:1.7;margin:10px 0 18px}
+.small{text-align:center;font-weight:700}
+[hidden]{display:none!important}
+</style>
+<main id="app">
+  <section id="start" class="card">
+    <div class="emoji">🏛️</div>
+    <h1 id="title"></h1>
+    <p class="lead">地方自治の用語を、文字を入力して答えよう！</p>
+    <p class="small">出題数を選んでスタート👇</p>
+    <div class="choices" id="counts"></div>
+  </section>
+  <section id="play" class="card" hidden>
+    <div class="top"><span class="pill" id="prog"></span><span class="pill" style="background:var(--ok)" id="sc"></span></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="q" id="qtext"></div>
+    <form id="form" class="row" autocomplete="off">
+      <input type="text" id="ans" placeholder="こたえを入力" aria-label="解答欄">
+      <button class="c3" type="submit" id="submit">こたえる</button>
+    </form>
+    <div class="tf" id="tfbox" hidden>
+      <button class="c1" data-v="○">○</button>
+      <button class="c4" data-v="×">×</button>
+    </div>
+    <div id="fb" class="fb" hidden></div>
+    <button class="c5 next" id="next" hidden></button>
+  </section>
+  <section id="end" class="card" hidden>
+    <div class="emoji" id="endemoji">🎉</div>
+    <h1>けっか発表</h1>
+    <div class="score" id="final"></div>
+    <p class="small" id="rate"></p>
+    <p class="msg" id="endmsg"></p>
+    <button class="c2 next" id="retry">もういちど挑戦！</button>
+  </section>
+</main>
+<script>
+const TITLE="地方自治クイズ";
+// a: 正解（複数可） e: 解説
+const QS=[
+{q:"○○憲法では、天皇を中心とした国家体制を目指していたため、地方自治に関する規定は存在しなかった。",a:["明治","めいじ"],e:"明治憲法（大日本帝国憲法）には地方自治の規定がありませんでした。日本国憲法では第8章で地方自治を保障しています。"},
+{q:"トクヴィルの言葉に「地方自治は民主主義の○○である」というものがある。",a:["学校","がっこう"],e:"ブライスも同様に「地方自治は民主主義の学校」と述べました。住民が身近な政治を通して民主主義を学べるという意味です。"},
+{q:"地方自治を定めた基本的な法律は○○○○法である。",a:["地方自治","ちほうじち"],e:"地方自治法が、地方公共団体の組織や運営の基本を定めています。"},
+{q:"○○自治とは、地方公共団体の自治がその地域住民の意思に基づき行わなければならないという原則である。",a:["住民","じゅうみん"],e:"住民自治は、地域のことを住民の意思で決めるという民主主義的な原則です。"},
+{q:"○○自治とは、地方公共団体が国から独立して、団体自らの意思に基づき自治を行う原則である。",a:["団体","だんたい"],e:"団体自治は、国からの独立性を保つという自由主義的な原則です。住民自治とセットで覚えましょう。"},
+{q:"国会は二院制、市町村の議会は○○制である。",a:["一院","いちいん"],e:"地方議会は都道府県も市町村も一院制です。"},
+{q:"地方議会の議員は、その地域に３ヶ月以上居住し、かつ満○○歳以上の者に被選挙権がある。",a:["25","２５"],e:"地方議会議員の被選挙権は満25歳以上で、その地域に3か月以上居住していることが条件です。"},
+{q:"都道府県知事は、満○○歳以上の者に被選挙権がある。その地域に３ヶ月以上居住する必要はない。",a:["30","３０"],e:"都道府県知事は満30歳以上。居住要件はありません。"},
+{q:"市町村長は、満○○歳以上の者に被選挙権がある。その地域に３ヶ月以上居住する必要はない。",a:["25","２５"],e:"市町村長は満25歳以上。知事（30歳）との違いに注意しましょう。"},
+{q:"○○は、地方公共団体の議会が制定する自主法であり、国会中心立法の原則の例外である。",a:["条例","じょうれい"],e:"条例は地方議会が制定する自主法で、国会だけが立法権をもつ原則の例外にあたります。"},
+{q:"地方議会は首長への○○○決議権を有しており、総議員の３分の２以上が出席をし、その４分の３以上の賛成により可決できる。",a:["不信任","ふしんにん"],e:"不信任議決は、議員の3分の2以上が出席し、その4分の3以上の賛成で可決されます。"},
+{q:"首長は、不信任議決が可決された場合は、10 日以内に議会を○○しなければ失職する。",a:["解散","かいさん"],e:"首長は10日以内に議会を解散できます。解散しなければ失職します。"},
+{q:"憲法第９５条にいう特別法は、国会の決議を経た法案をその地方公共団体の○○○○にかけ、過半数の賛成があれば、成立する。",a:["住民投票","じゅうみんとうひょう"],e:"特定の地方公共団体だけに適用される特別法は、住民投票で過半数の同意が必要です。"},
+{q:"地方自治の直接請求において、議会に対して条例の制定・改廃を請求することをカタカナで○○○○○○○という。",a:["イニシアティブ","イニシアチブ"],e:"イニシアティブは条例の制定・改廃請求です。"},
+{q:"条例の制定・改廃には、有権者の○○分の1 以上の署名を集め、首長に対して請求を行うことができる。",a:["50","５０"],e:"条例の制定・改廃請求は有権者の50分の1以上の署名で、首長に請求します。"},
+{q:"地方自治の直接請求において、知事や市長、議会議員の解職を請求することをカタカナで○○○○という。",a:["リコール"],e:"リコールは解職請求です。"},
+{q:"首長の解職請求は有権者の○分の1以上の署名を集め、選挙管理委員会に対して請求を行う。",a:["3","３","三"],e:"首長の解職請求は有権者の3分の1以上の署名で、選挙管理委員会に請求します（人数が多い場合は要件が緩和されます）。"},
+{q:"現在の地方自治法における○○○○事務には、国政選挙や旅券の交付などがある。",a:["法定受託","ほうていじゅたく"],e:"法定受託事務は、本来国の役割だが法律で地方公共団体が処理する事務です。国政選挙や旅券交付などがあります。"},
+{q:"現在の地方自治法における○○事務とは、地方公共団体が処理する事務のうち、法定受託事務を除いたものをいう。",a:["自治","じち"],e:"自治事務は、法定受託事務以外の事務です。"}
+];
+const $=id=>document.getElementById(id);
+document.title=TITLE;
+$("title").innerHTML=[...TITLE].map(c=>"<span>"+c+"</span>").join("");
+
+function norm(s){
+  s=(s||"").normalize("NFKC").replace(/[\s　]+/g,"").toLowerCase();
+  return s.replace(/[歳分]$/,"");
+}
+function isCorrect(q,input){
+  const x=norm(input);
+  if(!x) return false;
+  return q.a.some(a=>a.split(/\n|or|又は/).some(p=>norm(p)===x));
+}
+
+let deck=[],idx=0,score=0,answered=false;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function buildCounts(){
+  const total=QS.length,opts=[];
+  for(let n=5;n<total;n+=5)opts.push([n,n+"問"]);
+  opts.push([total,"全問（"+total+"問）"]);
+  $("counts").innerHTML="";
+  opts.forEach(([n,label],i)=>{
+    const b=document.createElement("button");
+    b.className="c"+(i%5+1);b.textContent=label;
+    b.onclick=()=>start(n);
+    $("counts").appendChild(b);
+  });
+}
+function show(id){["start","play","end"].forEach(s=>$(s).hidden=s!==id)}
+function start(n){
+  deck=shuffle(QS).slice(0,n);idx=0;score=0;show("play");render();
+}
+function render(){
+  const q=deck[idx];answered=false;
+  $("prog").textContent="第"+(idx+1)+"問 / "+deck.length+"問";
+  $("sc").textContent="⭐ "+score+"点";
+  $("barfill").style.width=(idx/deck.length*100)+"%";
+  $("qtext").textContent=q.q;
+  $("fb").hidden=true;$("next").hidden=true;
+  const tf=!!q.tf;
+  $("form").hidden=tf;$("tfbox").hidden=!tf;
+  $("ans").value="";$("ans").disabled=false;$("submit").disabled=false;
+  document.querySelectorAll("#tfbox button").forEach(b=>b.disabled=false);
+  if(!tf)$("ans").focus();
+}
+function judge(input){
+  if(answered)return;answered=true;
+  const q=deck[idx],ok=isCorrect(q,input);
+  if(ok)score++;
+  $("sc").textContent="⭐ "+score+"点";
+  const shown=q.a[0];
+  const fb=$("fb");fb.hidden=false;fb.className="fb "+(ok?"ok":"ng");
+  fb.innerHTML='<span class="big">'+(ok?"⭕ 正解！すごい！":"❌ ざんねん…")+'</span>'+
+    (ok?"":"正解は「"+shown+"」")+'<span class="exp">📝 '+q.e+'</span>';
+  $("ans").disabled=true;$("submit").disabled=true;
+  document.querySelectorAll("#tfbox button").forEach(b=>b.disabled=true);
+  const last=idx===deck.length-1;
+  $("next").textContent=last?"結果を見る 🎊":"つぎの問題へ ▶";
+  $("next").hidden=false;$("next").focus();
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();judge($("ans").value)});
+document.querySelectorAll("#tfbox button").forEach(b=>b.onclick=()=>judge(b.dataset.v));
+$("next").onclick=()=>{
+  idx++;
+  if(idx>=deck.length)finish();else render();
+};
+function finish(){
+  show("end");
+  const n=deck.length,r=Math.round(score/n*100);
+  $("final").textContent=score+" / "+n+" 点";
+  $("rate").textContent="得点率 "+r+"%";
+  let m,e;
+  if(r===100){m="パーフェクト！地方自治マスターだ！🏆";e="🏆"}
+  else if(r>=80){m="すばらしい！あと少しで満点！";e="🎉"}
+  else if(r>=60){m="いい調子！まちがえた所を復習しよう！";e="😊"}
+  else if(r>=40){m="あと一歩！もう一度チャレンジしてみよう！";e="💪"}
+  else{m="まずは用語をおさらいしよう。次はきっと伸びるよ！";e="🌱"}
+  $("endmsg").textContent=m;$("endemoji").textContent=e;
+}
+$("retry").onclick=()=>show("start");
+buildCounts();
+</script>
+</body>
+</html>
